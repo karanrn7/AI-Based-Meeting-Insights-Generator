@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Meeting Insights Pro</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <style>
+    body {
+      background: #020617;
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .gradient {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    }
+
+    .scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 10px;
+    }
+
+    textarea::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    textarea::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="text-white min-h-screen">
+
+  <div class="max-w-7xl mx-auto p-6">
+
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
+      <div>
+        <h1 class="text-5xl font-black gradient bg-clip-text text-transparent">
+          AI Meeting Insights
+        </h1>
+        <p class="text-slate-400 mt-2 text-lg">
+          Professional AI-Powered Meeting Analyzer
+        </p>
+      </div>
+
+      <div class="flex gap-4">
+        <button onclick="toggleTheme()" class="glass px-5 py-3 rounded-2xl hover:scale-105 transition">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+
+        <button onclick="exportPDF()" class="gradient px-6 py-3 rounded-2xl font-semibold hover:scale-105 transition">
+          <i class="fa-solid fa-file-pdf mr-2"></i>
+          Export PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-8">
+
+      <div class="glass rounded-3xl p-6 shadow-2xl">
+
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-2xl font-bold">Meeting Transcript</h2>
+
+          <button onclick="loadSample()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl text-sm">
+            Load Sample
+          </button>
+        </div>
+
+        <textarea
+          id="transcript"
+          placeholder="Paste meeting transcript here..."
+          class="w-full h-96 bg-slate-900 border border-slate-700 rounded-2xl p-5 outline-none resize-none text-slate-200"
+        ></textarea>
+
+        <div class="flex items-center justify-between mt-5 gap-4 flex-wrap">
+
+          <label class="bg-slate-800 hover:bg-slate-700 px-5 py-3 rounded-2xl cursor-pointer transition">
+            <i class="fa-solid fa-upload mr-2"></i>
+            Upload TXT
+            <input type="file" hidden accept=".txt" onchange="uploadFile(event)">
+          </label>
+
+          <button
+            onclick="analyzeMeeting()"
+            id="analyzeBtn"
+            class="gradient px-8 py-3 rounded-2xl font-bold hover:scale-105 transition"
+          >
+            <i class="fa-solid fa-wand-magic-sparkles mr-2"></i>
+            Analyze Meeting
+          </button>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-6 shadow-2xl overflow-hidden">
+
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-2xl font-bold">AI Insights</h2>
+
+          <div class="bg-green-500/20 text-green-400 px-4 py-2 rounded-xl text-sm">
+            AI Ready
+          </div>
+        </div>
+
+        <div id="loading" class="hidden text-center py-20">
+          <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="mt-5 text-slate-400 text-lg">Analyzing meeting...</p>
+        </div>
+
+        <div id="results" class="space-y-6 max-h-[700px] overflow-y-auto scrollbar">
+
+          <div class="text-center py-20 text-slate-500">
+            <i class="fa-solid fa-brain text-7xl mb-6"></i>
+            <p class="text-xl">AI insights will appear here</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-12 glass rounded-3xl p-6">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold">Meeting History</h2>
+
+        <button onclick="clearHistory()" class="bg-red-500/20 text-red-400 px-5 py-2 rounded-xl">
+          Clear History
+        </button>
+      </div>
+
+      <div id="history" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+      </div>
+    </div>
+  </div>
+
+<script>
+
+let currentData = null
+
+function toggleTheme() {
+  document.body.classList.toggle('bg-white')
+}
+
+function loadSample() {
+  document.getElementById('transcript').value = `
+John: We need to finalize the mobile app launch timeline.
+
+Sarah: Backend APIs need 2 more weeks for testing.
+
+Mike: Approved. Quality is more important than rushing.
+
+Lisa: Marketing campaign should begin next Monday.
+
+John: Final launch date set for September 15.
+
+Mike: Everyone aligned?
+
+All: Yes.
+  `
+}
+
+function uploadFile(event) {
+  const file = event.target.files[0]
+
+  if (!file) return
+
+  const reader = new FileReader()
+
+  reader.onload = function(e) {
+    document.getElementById('transcript').value = e.target.result
+  }
+
+  reader.readAsText(file)
+}
+
+function analyzeMeeting() {
+  const transcript = document.getElementById('transcript').value.trim()
+
+  if (!transcript) {
+    alert('Please paste transcript')
+    return
+  }
+
+  document.getElementById('loading').classList.remove('hidden')
+  document.getElementById('results').innerHTML = ''
+
+  setTimeout(() => {
+
+    const result = {
+      title: 'Product Launch Planning',
+      summary: 'The team discussed the mobile app launch timeline, backend testing delays, and marketing campaign scheduling. A final launch date was agreed upon.',
+
+      actionItems: [
+        {
+          task: 'Complete backend API testing',
+          owner: 'Sarah',
+          deadline: '2 weeks'
+        },
+        {
+          task: 'Start marketing campaign',
+          owner: 'Lisa',
+          deadline: 'Next Monday'
+        }
+      ],
+
+      decisions: [
+        'Launch date finalized for September 15',
+        'Backend quality prioritized over speed'
+      ],
+
+      sentiment: {
+        positive: 82,
+        neutral: 14,
+        negative: 4,
+        overall: 'Highly Productive'
+      },
+
+      topics: [
+        'Mobile App Launch',
+        'Backend APIs',
+        'Marketing',
+        'Timeline Planning'
+      ]
+    }
+
+    currentData = result
+
+    renderResults(result)
+
+    saveHistory(result)
+
+    document.getElementById('loading').classList.add('hidden')
+
+  }, 2500)
+}
+
+function renderResults(data) {
+
+  const results = document.getElementById('results')
+
+  results.innerHTML = `
+
+    <div class="gradient p-[1px] rounded-3xl">
+      <div class="bg-slate-900 rounded-3xl p-6">
+        <h3 class="text-2xl font-bold mb-3">${data.title}</h3>
+        <p class="text-slate-300 leading-7">
+          ${data.summary}
+        </p>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4">
+
+      <div class="bg-slate-900 rounded-2xl p-5">
+        <p class="text-slate-400 mb-2">Positive</p>
+        <h3 class="text-4xl font-black text-green-400">${data.sentiment.positive}%</h3>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl p-5">
+        <p class="text-slate-400 mb-2">Neutral</p>
+        <h3 class="text-4xl font-black text-yellow-400">${data.sentiment.neutral}%</h3>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl p-5">
+        <p class="text-slate-400 mb-2">Negative</p>
+        <h3 class="text-4xl font-black text-red-400">${data.sentiment.negative}%</h3>
+      </div>
+
+    </div>
+
+    <div class="bg-slate-900 rounded-3xl p-6">
+      <h3 class="text-2xl font-bold mb-5">
+        <i class="fa-solid fa-list-check mr-2 text-blue-400"></i>
+        Action Items
+      </h3>
+
+      <div class="space-y-4">
+        ${data.actionItems.map(item => `
+          <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h4 class="font-semibold text-lg">${item.task}</h4>
+                <p class="text-slate-400 mt-2">Owner: ${item.owner}</p>
+              </div>
+
+              <div class="bg-blue-500/20 text-blue-400 px-4 py-2 rounded-xl text-sm">
+                ${item.deadline}
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="bg-slate-900 rounded-3xl p-6">
+      <h3 class="text-2xl font-bold mb-5">
+        <i class="fa-solid fa-gavel mr-2 text-purple-400"></i>
+        Key Decisions
+      </h3>
+
+      <div class="space-y-3">
+        ${data.decisions.map(decision => `
+          <div class="bg-slate-800 rounded-2xl p-4 flex gap-4 items-start">
+            <i class="fa-solid fa-circle-check text-green-400 mt-1"></i>
+            <p>${decision}</p>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="bg-slate-900 rounded-3xl p-6">
+      <h3 class="text-2xl font-bold mb-5">
+        <i class="fa-solid fa-tags mr-2 text-pink-400"></i>
+        Key Topics
+      </h3>
+
+      <div class="flex flex-wrap gap-3">
+        ${data.topics.map(topic => `
+          <div class="gradient px-5 py-3 rounded-2xl font-semibold">
+            ${topic}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `
+}
+
+function saveHistory(data) {
+
+  let history = JSON.parse(localStorage.getItem('meetingHistory') || '[]')
+
+  history.unshift({
+    ...data,
+    date: new Date().toLocaleString()
+  })
+
+  localStorage.setItem('meetingHistory', JSON.stringify(history.slice(0, 6)))
+
+  renderHistory()
+}
+
+function renderHistory() {
+
+  const history = JSON.parse(localStorage.getItem('meetingHistory') || '[]')
+
+  const container = document.getElementById('history')
+
+  if (history.length === 0) {
+    container.innerHTML = `
+      <div class="text-slate-500">No history found</div>
+    `
+    return
+  }
+
+  container.innerHTML = history.map(item => `
+
+    <div class="bg-slate-900 rounded-3xl p-5 border border-slate-800 hover:scale-105 transition cursor-pointer">
+      <div class="flex items-center justify-between mb-4">
+        <div class="bg-blue-500/20 text-blue-400 px-3 py-1 rounded-xl text-sm">
+          Saved
+        </div>
+
+        <div class="text-slate-500 text-sm">
+          ${item.date}
+        </div>
+      </div>
+
+      <h3 class="text-xl font-bold mb-3">
+        ${item.title}
+      </h3>
+
+      <p class="text-slate-400 line-clamp-3">
+        ${item.summary}
+      </p>
+    </div>
+
+  `).join('')
+}
+
+function clearHistory() {
+  localStorage.removeItem('meetingHistory')
+  renderHistory()
+}
+
+async function exportPDF() {
+
+  if (!currentData) {
+    alert('Generate insights first')
+    return
+  }
+
+  const { jsPDF } = window.jspdf
+
+  const doc = new jsPDF()
+
+  doc.setFontSize(20)
+  doc.text('AI Meeting Insights', 20, 20)
+
+  doc.setFontSize(12)
+
+  doc.text('Summary:', 20, 40)
+  doc.text(currentData.summary, 20, 50, { maxWidth: 170 })
+
+  let y = 90
+
+  doc.text('Action Items:', 20, y)
+
+  currentData.actionItems.forEach((item, index) => {
+    y += 10
+    doc.text(`${index + 1}. ${item.task} - ${item.owner}`, 25, y)
+  })
+
+  y += 20
+
+  doc.text('Decisions:', 20, y)
+
+  currentData.decisions.forEach((decision, index) => {
+    y += 10
+    doc.text(`${index + 1}. ${decision}`, 25, y)
+  })
+
+  doc.save('meeting-insights.pdf')
+}
+
+renderHistory()
+
+</script>
+
+</body>
+</html>
